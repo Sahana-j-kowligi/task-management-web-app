@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Sign in · TaskFlow{% endblock %}
+{% block body %}<main class="auth-shell"><section class="auth-card">
+<a class="brand" href="{{ url_for('login') }}"><span class="brand-icon">T</span>TaskFlow</a><p class="eyebrow">WELCOME BACK</p><h1>Make room for focused work.</h1><p class="muted">Sign in to pick up where you left off.</p>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post" class="auth-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Username or email<input name="identity" autocomplete="username" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><button class="button primary full" type="submit">Sign in <span>→</span></button></form>
+<p class="auth-switch">New to TaskFlow? <a href="{{ url_for('register') }}">Create an account</a></p></section>
+<aside class="auth-aside"><div class="aside-orb">✓</div><p class="eyebrow">PLAN · PRIORITIZE · PROGRESS</p><h2>Small steps make big progress.</h2><p>Bring your tasks, deadlines and priorities into one calm workspace.</p></aside></main>{% endblock %}

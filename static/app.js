@@ -1,0 +1,31 @@
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const columns=["todo","in_progress","done"];let tasks=[],editingTaskId=null;const $=s=>document.querySelector(s);
+const modal=$("#task-modal"),taskForm=$("#task-form"),formError=$("#task-form-error");
+async function api(url,options={}){const response=await fetch(url,{...options,headers:{"Content-Type":"application/json","X-CSRFToken":csrfToken,...(options.headers||{})}});const payload=response.status===204?{}:await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||"Something went wrong. Please try again.");return payload;}
+function openModal(task=null){editingTaskId=task?task.id:null;$("#modal-title").textContent=task?"Edit task":"Create a task";$("#task-title").value=task?.title||"";$("#task-description").value=task?.description||"";$("#task-priority").value=task?.priority||"medium";$("#task-due-date").value=task?.due_date||"";formError.textContent="";modal.classList.remove("hidden");$("#task-title").focus();}
+function closeModal(){modal.classList.add("hidden");taskForm.reset();editingTaskId=null;}
+function setMessage(message="",error=false){const n=$("#board-message");n.textContent=message;n.classList.toggle("error",error);}
+function createTaskCard(task){
+ const card=document.createElement("article");card.className="task-card";card.draggable=true;
+ card.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain",String(task.id));e.dataTransfer.effectAllowed="move";card.classList.add("dragging");});card.addEventListener("dragend",()=>card.classList.remove("dragging"));
+ const top=document.createElement("div");top.className="task-card-top";const badge=document.createElement("span");badge.className="priority-badge "+task.priority;badge.textContent=task.priority+" priority";
+ const edit=document.createElement("button");edit.className="card-action";edit.textContent="Edit";edit.addEventListener("click",()=>openModal(task));top.append(badge,edit);
+ const title=document.createElement("h4");title.textContent=task.title;const desc=document.createElement("p");desc.className="task-description";desc.textContent=task.description||"No description provided.";
+ const footer=document.createElement("div");footer.className="task-card-footer";const due=document.createElement("span");due.className=task.overdue?"due-date overdue":"due-date";due.textContent=task.due_date?(task.overdue?"Overdue · ":"Due · ")+task.due_date:"No due date";
+ const actions=document.createElement("div");actions.className="card-actions";const move=document.createElement("select");move.className="move-select";move.setAttribute("aria-label","Change task status");
+ [["todo","To do"],["in_progress","In progress"],["done","Completed"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;o.selected=v===task.status;move.append(o);});move.addEventListener("change",()=>updateTask(task.id,{status:move.value}));
+ const del=document.createElement("button");del.className="card-action delete-action";del.textContent="Delete";del.addEventListener("click",()=>deleteTask(task.id));actions.append(move,del);footer.append(due,actions);card.append(top,title,desc,footer);return card;
+}
+function render(){
+ const q=$("#search-tasks").value.trim().toLowerCase(),p=$("#priority-filter").value;const visible=tasks.filter(t=>(t.title.toLowerCase().includes(q)||t.description.toLowerCase().includes(q))&&(p==="all"||t.priority===p));
+ const counts={todo:tasks.filter(t=>t.status==="todo").length,in_progress:tasks.filter(t=>t.status==="in_progress").length,done:tasks.filter(t=>t.status==="done").length};
+ $("#stat-total").textContent=tasks.length;$("#stat-todo").textContent=counts.todo;$("#stat-progress").textContent=counts.in_progress;$("#stat-done").textContent=counts.done;$("#count-todo").textContent=counts.todo;$("#count-progress").textContent=counts.in_progress;$("#count-done").textContent=counts.done;
+ columns.forEach(status=>{const box=$("#list-"+status);box.innerHTML="";const group=visible.filter(t=>t.status===status);if(!group.length){const empty=document.createElement("p");empty.className="empty-column";empty.textContent=q||p!=="all"?"No matching tasks.":"No tasks here yet.";box.append(empty);}group.forEach(t=>box.append(createTaskCard(t)));});
+}
+async function loadTasks(){try{tasks=await api("/api/tasks");render();}catch(e){setMessage(e.message,true);}}
+async function updateTask(id,changes){try{await api("/api/tasks/"+id,{method:"PATCH",body:JSON.stringify(changes)});setMessage("Task updated.");await loadTasks();}catch(e){setMessage(e.message,true);await loadTasks();}}
+async function deleteTask(id){if(!confirm("Delete this task? This cannot be undone."))return;try{await api("/api/tasks/"+id,{method:"DELETE"});setMessage("Task deleted.");await loadTasks();}catch(e){setMessage(e.message,true);}}
+taskForm.addEventListener("submit",async e=>{e.preventDefault();formError.textContent="";const payload={title:$("#task-title").value.trim(),description:$("#task-description").value.trim(),priority:$("#task-priority").value,due_date:$("#task-due-date").value||null};try{if(editingTaskId){await api("/api/tasks/"+editingTaskId,{method:"PATCH",body:JSON.stringify(payload)});setMessage("Task updated.");}else{await api("/api/tasks",{method:"POST",body:JSON.stringify(payload)});setMessage("Task created.");}closeModal();await loadTasks();}catch(error){formError.textContent=error.message;}});
+$("#open-task-form").addEventListener("click",()=>openModal());$("#close-task-form").addEventListener("click",closeModal);$("#cancel-task-form").addEventListener("click",closeModal);modal.addEventListener("click",e=>{if(e.target===modal)closeModal();});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});$("#search-tasks").addEventListener("input",render);$("#priority-filter").addEventListener("change",render);
+document.querySelectorAll(".task-list").forEach(col=>{col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("drop-target");});col.addEventListener("dragleave",()=>col.classList.remove("drop-target"));col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("drop-target");const id=Number(e.dataTransfer.getData("text/plain"));if(id)updateTask(id,{status:col.dataset.status});});});
+loadTasks();

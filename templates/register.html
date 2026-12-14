@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Create account · TaskFlow{% endblock %}
+{% block body %}<main class="auth-shell"><section class="auth-card">
+<a class="brand" href="{{ url_for('login') }}"><span class="brand-icon">T</span>TaskFlow</a><p class="eyebrow">GET STARTED</p><h1>Create your workspace.</h1><p class="muted">A few details and you're ready to plan.</p>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post" class="auth-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Username<input name="username" minlength="3" maxlength="40" autocomplete="username" required placeholder="Choose a username"></label><label>Email<input name="email" type="email" maxlength="120" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label><button class="button primary full" type="submit">Create account <span>→</span></button></form>
+<p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p></section><aside class="auth-aside"><div class="aside-orb">✦</div><p class="eyebrow">YOUR WORK, IN FLOW</p><h2>Turn your plans into progress.</h2><p>Keep priorities clear and move each task forward, one step at a time.</p></aside></main>{% endblock %}
